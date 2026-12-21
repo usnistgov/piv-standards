@@ -32,7 +32,7 @@ project:
       city: Reston
       state: "VA"
       country: USA
-  short_title: 800-73pt1– PIV Card Application Namespace, Data Model, and Representation
+  short_title: PIV Card Application Namespace, Data Model, and Representation
   subtitle: "Part 1- PIV Card Application Namespace, Data Model, and Representation"
   options:
     publication_identifier: NIST SP 800-73pt1
