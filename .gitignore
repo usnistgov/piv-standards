@@ -95,6 +95,14 @@ out/
 # MyST build output
 /_build/
 
+# Local MyST toolchain checkout (cloned by build.sh / CI when no sibling
+# checkout is present) and its bun install prefix
+/mystmd/
+/.bun/
+
+# GitLab Pages artifact directory (build-site renames _build/html to this)
+/public/
+
 # Backups of accidentally copied embedded Git repositories
 /deploy/article/.git.backup/
 /deploy/book/.git.backup/

@@ -1,47 +1,58 @@
 #!/usr/bin/env bash
+# Builds the static site into _build/html.
+#
+# The publications each link their PDF as a download (`downloads: [{id: pdf}]`).
+# The PDF is optional: without it the site still builds, just without the
+# download link. Run ./build-pdf.sh first to include it.
+#
+# Env: BASE_URL (subpath deployments, e.g. "/piv-standards"), plus the
+#      MYSTMD_* variables of scripts/myst-toolchain.sh
 set -euo pipefail
 
-# Install Bun
-curl -fsSL https://bun.sh/install | bash
-export PATH="$HOME/.bun/bin:$PATH"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BASE_URL="${BASE_URL:-}"
 
-# Clone and build mystmd fork
-if [ -d mystmd/.git ]; then
-  cd mystmd && git fetch origin main && git reset --hard origin/main && cd ..
-else
-  rm -rf mystmd
-  git clone --depth 1 --branch main https://github.com/regenscheid/mystmd.git
+# shellcheck source=scripts/myst-toolchain.sh
+source "$PROJECT_DIR/scripts/myst-toolchain.sh"
+
+cd "$PROJECT_DIR"
+
+if ! compgen -G "$PROJECT_DIR/_build/pdf/*/*.pdf" >/dev/null; then
+  echo "Note: no PDF under _build/pdf; building the site without the download links." >&2
 fi
-cd mystmd
-bun install
-bun run build
-cd ..
 
-# Create myst CLI wrapper in a local bin directory
-mkdir -p "$HOME/.local/bin"
-MYST_CJS="$(pwd)/mystmd/packages/mystmd/dist/myst.cjs"
-printf '#!/bin/sh\nnode "%s" "$@"\n' "$MYST_CJS" > "$HOME/.local/bin/myst"
-chmod +x "$HOME/.local/bin/myst"
-export PATH="$HOME/.local/bin:$PATH"
-myst --version
-
-# Install project dependencies
+# The numbering plugins import unist-util-visit; without it they fail to load
+# and the appendix/nonumber markers leak into the document.
 npm ci
 
-# Clear cached templates
-rm -rf _build/templates
+# Clear cached templates to pick up any template changes.
+rm -rf "$PROJECT_DIR/_build/templates"
 
-# Build the site
-export BASE_URL="${BASE_URL:-}"
+export BASE_URL
 HOST=0.0.0.0 node "$MYST_CJS" start --headless --keep-host &
 MYST_PID=$!
-sleep 5
+
+cleanup() {
+  kill "$MYST_PID" 2>/dev/null || true
+  pkill -P "$MYST_PID" 2>/dev/null || true
+  wait "$MYST_PID" 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
+for _ in $(seq 1 30); do
+  if curl --fail --silent --output /dev/null http://127.0.0.1:3100; then
+    break
+  fi
+  sleep 1
+done
+
+if ! kill -0 "$MYST_PID" 2>/dev/null; then
+  echo "MyST content server exited before the static build started." >&2
+  exit 1
+fi
 
 echo "=== Starting HTML build ==="
-CONTENT_CDN="http://localhost:3100" HOST=127.0.0.1 node "$MYST_CJS" build --html
+CONTENT_CDN=http://127.0.0.1:3100 \
+HOST=127.0.0.1 \
+node "$MYST_CJS" build --html
 echo "=== HTML build complete ==="
-
-# Kill the content server and all its children so the build exits cleanly
-kill -9 $MYST_PID 2>/dev/null || true
-pkill -9 -P $MYST_PID 2>/dev/null || true
-echo "=== Build script done ==="
