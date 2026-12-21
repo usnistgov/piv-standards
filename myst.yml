@@ -35,6 +35,11 @@ project:
       path: ./plugins/appendixNumberingPlugin.mjs
     - type: javascript
       path: ./plugins/disableNumberingPlugin.mjs
+  error_rules:
+    # Each publication links its PDF as a download (`downloads: [{id: pdf}]`).
+    # The PDF is optional: when it has not been built the site still builds and
+    # deploys, just without the download link. Run ./build-pdf.sh to include it.
+    - rule: static-action-file-copied
   banner: ./nist-campus-banner.jpg
   github: https://github.com/usnistgov/piv-standards
 site:
