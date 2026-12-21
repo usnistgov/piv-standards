@@ -99,3 +99,8 @@ out/
 /deploy/article/.git.backup/
 /deploy/book/.git.backup/
 deploy/
+
+# Other
+bun.lock
+.vscode
+*.pem
