@@ -41,6 +41,19 @@ jobs:
       - name: Mark as a CI build
         run: bash ./scripts/ci-stamp.sh --sha "$(git rev-parse --short HEAD)"
 
+      # mystmd converts SVG figures to PDF for LaTeX with Inkscape, and has no
+      # fallback: without it the figures stay SVG, which \includegraphics
+      # cannot load, and every publication with an SVG figure fails to compile.
+      - name: Install Inkscape
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          NEEDRESTART_MODE: a
+        run: |
+          APT_OPTS="-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+          sudo apt-get $APT_OPTS update
+          sudo apt-get $APT_OPTS install -y --no-install-recommends inkscape
+          inkscape --version
+
       - name: Export LaTeX
         env:
           MYSTMD_DIR: ${{ github.workspace }}/mystmd
@@ -79,7 +92,10 @@ jobs:
           for tex in _build/pdf/*/*.tex; do
             [ -e "$tex" ] || continue
             echo "=== $tex ==="
-            ( cd "$(dirname "$tex")" && texbuild "$(basename "$tex")" ) || status=1
+            # A failed build can leave a partial PDF from an earlier pass;
+            # remove it so the site is published without that download link.
+            ( cd "$(dirname "$tex")" && texbuild "$(basename "$tex")" ) \
+              || { status=1; rm -f "${tex%.tex}.pdf"; }
           done
           echo
           for tex in _build/pdf/*/*.tex; do

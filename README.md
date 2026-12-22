@@ -57,7 +57,9 @@ builds the fork into `./mystmd` (git-ignored).
 - For the site: [ImageMagick](https://imagemagick.org/),
   [webp](https://developers.google.com/speed/webp/), and
   [Ghostscript](https://www.ghostscript.com/)
-- For the PDFs: [Docker](https://docs.docker.com/get-docker/). A local
+- For the PDFs: [Inkscape](https://inkscape.org/), which converts the SVG
+  figures to PDF (without it, Parts 1 and 2 fail to compile), and
+  [Docker](https://docs.docker.com/get-docker/). A local
   `latexmk` is used as a fallback, but it must come from a 2025-or-later TeX
   Live: older LaTeX kernels reject `\tagpdfsetup{float/here}`.
 

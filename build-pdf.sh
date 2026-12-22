@@ -44,6 +44,13 @@ fi
 EXPORT_MARKER="$(mktemp)"
 trap 'rm -f "$EXPORT_MARKER"' EXIT
 
+# mystmd converts SVG figures to PDF with Inkscape. Without it they stay SVG
+# and any publication with an SVG figure fails to compile, so say so up front.
+if ! command -v inkscape >/dev/null 2>&1; then
+  echo "Warning: Inkscape not found; SVG figures cannot be converted and the" >&2
+  echo "publications that use them will fail to compile." >&2
+fi
+
 TEX_ARGS=(build --tex --force)
 [[ "${MYST_STRICT:-0}" == "1" ]] && TEX_ARGS+=(--strict)
 node "$MYST_CJS" "${TEX_ARGS[@]}" "$@"
@@ -87,6 +94,11 @@ for tex in "${TEX_FILES[@]}"; do
       "$TEX_IMAGE" texbuild "$name" || FAILED="$FAILED $name"
   else
     ( cd "$dir" && latexmk -lualatex -interaction=nonstopmode -file-line-error "$name" ) || FAILED="$FAILED $name"
+  fi
+  # A failed build can leave a partial PDF from an earlier pass; remove it so
+  # it is neither mistaken for a good one nor linked from the site.
+  if [[ " $FAILED " == *" $name "* ]]; then
+    rm -f "${tex%.tex}.pdf"
   fi
 done
 
