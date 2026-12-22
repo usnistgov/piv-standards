@@ -27,27 +27,26 @@ We encourage feedback throughout the development process. See [How to Contribute
 The pages below provide access to the current draft set and the supporting overview page.
 
 ::::{grid} 1 1 2 2
-:::{card} Scope and expected changes for PQC
-:link: ./pqc-overview.md
+:::{card} [Scope and expected changes for PQC](./pqc-overview.md)
 :header: **Overview**
 Overview of expected PQC-related changes, rationale, and implementation themes across the draft set.
 :::
 
-:::{card} Namespace, data model, and representation
-:link: ./800-73pt1/SP800-73pt1.md
+:::{card} [Namespace, data model, and representation](./800-73pt1/SP800-73pt1.md)
 :header: **SP 800-73 Part 1**
+:footer: [Download PDF](./_build/pdf/800-73pt1/Draft-SP.800-73pt1-6.pdf)
 Draft updates to the PIV Card Application Namespace, Data Model, and Representation, including identifiers, object structure, and related data definitions.
 :::
 
-:::{card} Card command interface
-:link: ./800-73pt2/SP800-73pt2.md
+:::{card} [Card command interface](./800-73pt2/SP800-73pt2.md)
 :header: **SP 800-73 Part 2**
+:footer: [Download PDF](./_build/pdf/800-73pt2/Draft-SP.800-73pt2-6.pdf)
 Draft updates to the PIV Card Application Card Command Interface, including command behavior, object access, and protocol changes needed to support PQC.
 :::
 
-:::{card} Algorithms and key sizes
-:link: ./800-78/SP800-78.md
+:::{card} [Algorithms and key sizes](./800-78/SP800-78.md)
 :header: **SP 800-78**
+:footer: [Download PDF](./_build/pdf/800-78/Draft-SP.800-78-6.pdf)
 Draft updates to cryptographic algorithms and key sizes for PIV, including PQC algorithm identifiers and related implementation guidance.
 :::
 ::::

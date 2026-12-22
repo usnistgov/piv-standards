@@ -95,9 +95,15 @@ each PDF is then compiled in the pinned
 packages the template needs. Each publication exports into its own directory
 because Part 1 and Part 2 share figure file names.
 
-Each publication declares its PDF as a site download, so once the PDFs exist
-`./build.sh` links them. The PDF is optional — without it the site still builds,
-just without the download links.
+Each publication declares its PDF as a site download, and the home page links
+all three, so once the PDFs exist `./build.sh` links them. The PDF is optional —
+without it the site still builds, just without the download links.
+
+Each PDF is published at a stable URL at the site root, under the name it was
+exported with, for example `/Draft-SP.800-73pt2-6.pdf`. mystmd itself would give
+it a content-hashed name under `build/` that changes with every build, so
+`./build.sh` finishes with `scripts/stable-pdf-links.mjs`, which copies each PDF
+to the root and points every link at that copy.
 
 ### Continuous integration
 

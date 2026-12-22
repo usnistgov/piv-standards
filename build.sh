@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # Builds the static site into _build/html.
 #
-# The publications each link their PDF as a download (`downloads: [{id: pdf}]`).
-# The PDF is optional: without it the site still builds, just without the
-# download link. Run ./build-pdf.sh first to include it.
+# The publications each link their PDF as a download (`downloads: [{id: pdf}]`),
+# and the home page links all three. The PDFs are optional: without them the
+# site still builds, just without the download links. Run ./build-pdf.sh first
+# to include them.
+#
+# Each PDF is published at a stable URL at the site root, named as exported
+# (e.g. /Draft-SP.800-73pt2-6.pdf), rather than under the content-hashed name
+# mystmd gives it; see scripts/stable-pdf-links.mjs.
 #
 # Env: BASE_URL (subpath deployments, e.g. "/piv-standards"), plus the
 #      MYSTMD_* variables of scripts/myst-toolchain.sh
@@ -55,4 +60,5 @@ echo "=== Starting HTML build ==="
 CONTENT_CDN=http://127.0.0.1:3100 \
 HOST=127.0.0.1 \
 node "$MYST_CJS" build --html
+node "$PROJECT_DIR/scripts/stable-pdf-links.mjs" "$PROJECT_DIR/_build/html" "$PROJECT_DIR/_build/pdf"
 echo "=== HTML build complete ==="
