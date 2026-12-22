@@ -99,6 +99,13 @@ for tex in "${TEX_FILES[@]}"; do
   # it is neither mistaken for a good one nor linked from the site.
   if [[ " $FAILED " == *" $name "* ]]; then
     rm -f "${tex%.tex}.pdf"
+    # texbuild prints only the last lines of latexmk's output, which can miss
+    # the error that stopped LaTeX; show the error lines from the log.
+    log="${tex%.tex}.log"
+    if [[ -f "$log" ]]; then
+      echo "---- LaTeX errors in $log ----"
+      awk '/^! |^[^ ]+:[0-9]+: /{n=8} n-- > 0' "$log" | head -80
+    fi
   fi
 done
 

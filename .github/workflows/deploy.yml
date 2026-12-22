@@ -61,15 +61,29 @@ jobs:
         run: |
           export PROJECT_DIR="$GITHUB_WORKSPACE"
           source ./scripts/myst-toolchain.sh
-          node "$MYST_CJS" build --tex --force
+          mkdir -p _build/logs
+          node "$MYST_CJS" build --tex --force 2>&1 | tee _build/logs/tex-export.log
 
+      # Kept for a week so a failed compile can be reproduced locally:
+      # download it and run texbuild on the .tex in the same image.
       - name: Archive LaTeX export
         uses: actions/upload-artifact@v4
         with:
           name: pdf-tex
           path: _build/pdf
-          retention-days: 1
+          retention-days: 7
           if-no-files-found: error
+
+      # mystmd's console output and its structured build log, kept even when
+      # the export fails.
+      - name: Archive export logs
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-tex
+          path: _build/logs
+          retention-days: 30
+          if-no-files-found: warn
 
   # 2. Compile the PDFs in the pinned TeX Live image. GitHub runs the job in
   #    that container, so it is pulled like any other job image. texbuild
@@ -88,6 +102,13 @@ jobs:
 
       - name: Compile
         run: |
+          # texbuild prints only the last lines of latexmk's output, which can miss
+          # the error that stopped LaTeX; show the error lines from the log.
+          tex_errors() {
+            [ -f "$1" ] || return 0
+            echo "---- LaTeX errors in $1 ----"
+            awk '/^! |^[^ ]+:[0-9]+: /{n=8} n-- > 0' "$1" | head -80
+          }
           status=0
           for tex in _build/pdf/*/*.tex; do
             [ -e "$tex" ] || continue
@@ -95,7 +116,7 @@ jobs:
             # A failed build can leave a partial PDF from an earlier pass;
             # remove it so the site is published without that download link.
             ( cd "$(dirname "$tex")" && texbuild "$(basename "$tex")" ) \
-              || { status=1; rm -f "${tex%.tex}.pdf"; }
+              || { status=1; rm -f "${tex%.tex}.pdf"; tex_errors "${tex%.tex}.log"; }
           done
           echo
           for tex in _build/pdf/*/*.tex; do
@@ -111,6 +132,21 @@ jobs:
         with:
           name: pdf
           path: _build/pdf/*/*.pdf
+          retention-days: 30
+          if-no-files-found: warn
+
+      # The LaTeX, bibliography and glossary logs, kept even when a compile
+      # fails: the .log holds the error that stopped LaTeX.
+      - name: Archive compile logs
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-pdf
+          path: |
+            _build/pdf/*/*.log
+            _build/pdf/*/*.blg
+            _build/pdf/*/*.glg
+            _build/pdf/*/*.ilg
           retention-days: 30
           if-no-files-found: warn
 
