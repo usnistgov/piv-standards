@@ -52,10 +52,11 @@ build-tex:
     # fallback: without it the figures stay SVG and the LaTeX fails to compile.
     - apt-get install -y -qq --no-install-recommends inkscape
     - bash ./scripts/ci-stamp.sh --sha "$CI_COMMIT_SHORT_SHA"
-    - source ./scripts/myst-toolchain.sh
     - mkdir -p _build/logs
     - set -o pipefail
-    - node "$MYST_CJS" build --tex --force 2>&1 | tee _build/logs/tex-export.log
+    # Fetches the template once, serializes Inkscape, and lists the .tex files
+    # it should produce for build-pdf to check.
+    - bash ./scripts/export-tex.sh 2>&1 | tee _build/logs/tex-export.log
   # Kept even when the export fails, and for a week, so a failed compile can be
   # reproduced locally: download it and run texbuild on the .tex.
   artifacts:
@@ -97,6 +98,16 @@ build-pdf:
         ( cd "$(dirname "$tex")" && texbuild "$(basename "$tex")" ) \
           || { status=1; rm -f "${tex%.tex}.pdf"; tex_errors "${tex%.tex}.log"; }
       done
+      # mystmd can fail an export and still exit 0; the export job lists the
+      # .tex files it should have produced.
+      if [ -f _build/pdf/expected-exports.txt ]; then
+        while IFS= read -r expected; do
+          if [ -n "$expected" ] && [ ! -f "$expected" ]; then
+            echo "ERROR: no LaTeX export for $expected, so no PDF"
+            status=1
+          fi
+        done < _build/pdf/expected-exports.txt
+      fi
       for tex in _build/pdf/*/*.tex; do
         [ -e "$tex" ] || continue
         pdf="${tex%.tex}.pdf"

@@ -95,6 +95,13 @@ each PDF is then compiled in the pinned
 packages the template needs. Each publication exports into its own directory
 because Part 1 and Part 2 share figure file names.
 
+The export itself is `scripts/export-tex.sh`, shared with both CI pipelines. It
+downloads the template once before the parallel exports (otherwise they race to
+unpack it and one can fail), runs Inkscape one conversion at a time on Linux
+(concurrent instances have crashed on CI runners), and lists the `.tex` files it
+should have produced, so a publication whose export failed is reported instead
+of silently missing from the PDFs.
+
 Each publication declares its PDF as a site download, and the home page links
 all three, so once the PDFs exist `./build.sh` links them. The PDF is optional —
 without it the site still builds, just without the download links.

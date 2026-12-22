@@ -60,9 +60,15 @@ jobs:
           MYSTMD_MANAGED: "1"
         run: |
           export PROJECT_DIR="$GITHUB_WORKSPACE"
-          source ./scripts/myst-toolchain.sh
           mkdir -p _build/logs
-          node "$MYST_CJS" build --tex --force 2>&1 | tee _build/logs/tex-export.log
+          # Fetches the template once, serializes Inkscape, and lists the .tex
+          # files it should produce for the compile job to check.
+          bash ./scripts/export-tex.sh 2>&1 | tee _build/logs/tex-export.log
+          # A figure Inkscape could not convert falls back to a PNG.
+          if grep -q "Could not convert from SVG" _build/logs/tex-export.log; then
+            grep "Could not convert from SVG" _build/logs/tex-export.log | cut -c1-200 \
+              | sed 's/^/::warning::/'
+          fi
 
       # Kept for a week so a failed compile can be reproduced locally:
       # download it and run texbuild on the .tex in the same image.
@@ -119,6 +125,16 @@ jobs:
               || { status=1; rm -f "${tex%.tex}.pdf"; tex_errors "${tex%.tex}.log"; }
           done
           echo
+          # mystmd can fail an export and still exit 0; the export job lists
+          # the .tex files it should have produced.
+          if [ -f _build/pdf/expected-exports.txt ]; then
+            while IFS= read -r expected; do
+              if [ -n "$expected" ] && [ ! -f "$expected" ]; then
+                echo "::error::No LaTeX export for $expected, so no PDF"
+                status=1
+              fi
+            done < _build/pdf/expected-exports.txt
+          fi
           for tex in _build/pdf/*/*.tex; do
             [ -e "$tex" ] || continue
             pdf="${tex%.tex}.pdf"

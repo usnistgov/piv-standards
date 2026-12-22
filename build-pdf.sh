@@ -44,16 +44,9 @@ fi
 EXPORT_MARKER="$(mktemp)"
 trap 'rm -f "$EXPORT_MARKER"' EXIT
 
-# mystmd converts SVG figures to PDF with Inkscape. Without it they stay SVG
-# and any publication with an SVG figure fails to compile, so say so up front.
-if ! command -v inkscape >/dev/null 2>&1; then
-  echo "Warning: Inkscape not found; SVG figures cannot be converted and the" >&2
-  echo "publications that use them will fail to compile." >&2
-fi
-
-TEX_ARGS=(build --tex --force)
-[[ "${MYST_STRICT:-0}" == "1" ]] && TEX_ARGS+=(--strict)
-node "$MYST_CJS" "${TEX_ARGS[@]}" "$@"
+# See scripts/export-tex.sh: it fetches the template once, serializes Inkscape
+# on Linux, and lists the .tex files it should have produced.
+bash "$PROJECT_DIR/scripts/export-tex.sh" "$@"
 
 TEX_FILES=()
 TEX_COUNT=0
@@ -82,6 +75,13 @@ else
 fi
 
 FAILED=""
+# mystmd can fail one export and still exit 0; count a missing one as failed.
+while IFS= read -r expected; do
+  if [[ -n "$expected" && ! -f "$expected" ]]; then
+    FAILED="$FAILED $(basename "$expected")"
+  fi
+done < "$PROJECT_DIR/_build/pdf/expected-exports.txt"
+
 for tex in "${TEX_FILES[@]}"; do
   dir="$(dirname "$tex")"
   name="$(basename "$tex")"

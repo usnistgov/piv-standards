@@ -1,0 +1,9 @@
+#!/bin/sh
+# Inkscape, one at a time; see scripts/export-tex.sh, which puts this first on
+# the PATH. mystmd starts an Inkscape for every SVG figure at once, and
+# concurrent instances have crashed on CI runners (Gio::DBus::Error). Hold a
+# lock around each run, and retry a failed run once.
+lock="${TMPDIR:-/tmp}/inkscape-export.lock"
+flock "$lock" "$INKSCAPE_BIN" "$@" && exit 0
+echo "Inkscape failed; retrying once: inkscape $*" >&2
+exec flock "$lock" "$INKSCAPE_BIN" "$@"

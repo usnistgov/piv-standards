@@ -22,7 +22,7 @@
 #   --sha TEXT     commit to record      (default: git rev-parse --short HEAD)
 #   --date TEXT    build date, ISO       (default: today, UTC)
 #   --kind TEXT    build kind shown in the stage line and header (default: CI)
-#   --banner TEXT  red cover text        (default: UNOFFICIAL <kind> BUILD - NOT FOR DISTRIBUTION)
+#   --banner TEXT  red cover text        (default: UNOFFICIAL <kind> BUILD)
 #   --stage TEXT   whole stage line      (default: Working Draft - <kind> build <sha>)
 #   --no-date      leave publication_month/year alone
 #   -n, --dry-run  print the new frontmatter, change nothing
@@ -76,7 +76,7 @@ fi
 if [[ -z "$BUILD_DATE" ]]; then
   BUILD_DATE="$(date -u '+%Y-%m-%d')"
 fi
-[[ -n "$BANNER" ]] || BANNER="UNOFFICIAL ${KIND} BUILD - NOT FOR DISTRIBUTION"
+[[ -n "$BANNER" ]] || BANNER="UNOFFICIAL ${KIND} BUILD"
 [[ -n "$STAGE"  ]] || STAGE="Working Draft - ${KIND} build ${SHA}"
 HEADER_LINE="${KIND} build ${SHA} - ${BUILD_DATE}"
 
